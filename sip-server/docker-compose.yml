@@ -1,0 +1,24 @@
+version: '3'
+
+services:
+  asterisk:
+    image: andrius/asterisk
+    container_name: sip_test_server
+    user: root
+    network_mode: bridge
+    ports:
+      - "8088:8088"       # WebSocket Portu (React Native buraya bağlanacak)
+      - "5060:5060/udp"   # Standart SIP
+      - "10000-10020:10000-10020/udp" # Ses (RTP) Portları
+    volumes:
+      - ./config/http.conf:/etc/asterisk/http.conf
+      - ./config/rtp.conf:/etc/asterisk/rtp.conf
+      - ./config/pjsip.conf:/etc/asterisk/pjsip.conf
+      - ./config/extensions.conf:/etc/asterisk/extensions.conf
+    # WebRTC için gerekli sertifikayı (Self-Signed) oluşturup Asterisk'i başlatır
+    command: >
+      sh -c "apt-get update &&
+             apt-get install -y openssl &&
+             mkdir -p /etc/asterisk/keys &&
+             openssl req -new -newkey rsa:2048 -days 365 -nodes -x509 -keyout /etc/asterisk/keys/asterisk.key -out /etc/asterisk/keys/asterisk.pem -subj '/CN=pbx.local/O=My Super Company' &&
+             /usr/sbin/asterisk -f"
